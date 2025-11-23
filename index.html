@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Minecraft WebGL - Voxel Game</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Courier New', monospace;
+      overflow: hidden;
+      background: #000;
+      color: #fff;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* Loading Screen */
+    #loading-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      transition: opacity 0.5s;
+    }
+
+    #loading-screen h1 {
+      font-size: 48px;
+      margin-bottom: 20px;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+    }
+
+    #loading-text {
+      font-size: 20px;
+      margin-top: 20px;
+    }
+
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 5px solid rgba(255,255,255,0.3);
+      border-top: 5px solid #fff;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* HUD Container */
+    #hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    /* Crosshair */
+    .crosshair {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 24px;
+      color: rgba(255, 255, 255, 0.8);
+      text-shadow: 0 0 2px #000;
+      pointer-events: none;
+    }
+
+    /* Health Bar */
+    .health-bar {
+      position: absolute;
+      bottom: 80px;
+      left: 20px;
+      display: flex;
+      gap: 4px;
+    }
+
+    .heart {
+      font-size: 20px;
+      color: #ff0000;
+      text-shadow: 1px 1px 2px #000;
+    }
+
+    /* Hunger Bar */
+    .hunger-bar {
+      position: absolute;
+      bottom: 80px;
+      right: 20px;
+      display: flex;
+      gap: 4px;
+    }
+
+    .food {
+      font-size: 20px;
+      text-shadow: 1px 1px 2px #000;
+    }
+
+    /* Hotbar */
+    .hotbar {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 4px;
+      background: rgba(0, 0, 0, 0.5);
+      padding: 4px;
+      border-radius: 4px;
+    }
+
+    .hotbar-slot {
+      width: 50px;
+      height: 50px;
+      background: rgba(139, 139, 139, 0.5);
+      border: 2px solid rgba(255, 255, 255, 0.5);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      font-size: 10px;
+    }
+
+    .hotbar-slot.selected {
+      border-color: #fff;
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .item-name {
+      font-size: 9px;
+      text-align: center;
+      color: #fff;
+      text-shadow: 1px 1px 2px #000;
+    }
+
+    .item-count {
+      position: absolute;
+      bottom: 2px;
+      right: 2px;
+      font-size: 10px;
+      color: #fff;
+      text-shadow: 1px 1px 1px #000;
+    }
+
+    .slot-number {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      font-size: 8px;
+      color: rgba(255, 255, 255, 0.6);
+    }
+
+    .item-durability {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 3px;
+      background: #0f0;
+      transition: width 0.3s;
+    }
+
+    /* Debug Overlay */
+    .debug-overlay {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(0, 0, 0, 0.7);
+      padding: 10px;
+      font-size: 12px;
+      font-family: 'Courier New', monospace;
+      white-space: pre;
+      border-radius: 4px;
+      pointer-events: none;
+    }
+
+    /* Game Messages */
+    .game-message {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0, 0, 0, 0.8);
+      padding: 20px 40px;
+      border-radius: 8px;
+      font-size: 24px;
+      animation: fadeInOut 3s;
+      pointer-events: none;
+    }
+
+    @keyframes fadeInOut {
+      0% { opacity: 0; }
+      10% { opacity: 1; }
+      90% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    /* Controls Info */
+    #controls-info {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0, 0, 0, 0.9);
+      padding: 30px;
+      border-radius: 10px;
+      z-index: 500;
+      max-width: 400px;
+      pointer-events: auto;
+      transition: opacity 0.5s;
+    }
+
+    #controls-info h3 {
+      margin-bottom: 15px;
+      font-size: 24px;
+    }
+
+    #controls-info ul {
+      list-style: none;
+      margin-bottom: 20px;
+    }
+
+    #controls-info li {
+      margin: 8px 0;
+      font-size: 14px;
+    }
+
+    #controls-info button {
+      width: 100%;
+      padding: 10px;
+      background: #4CAF50;
+      border: none;
+      border-radius: 5px;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+      font-family: 'Courier New', monospace;
+    }
+
+    #controls-info button:hover {
+      background: #45a049;
+    }
+  </style>
+</head>
+<body>
+  <!-- Loading Screen -->
+  <div id="loading-screen">
+    <h1>🎮 Minecraft WebGL</h1>
+    <div class="spinner"></div>
+    <p id="loading-text">Loading...</p>
+  </div>
+
+  <!-- Game Canvas -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- HUD Container -->
+  <div id="hud"></div>
+
+  <!-- Main Script -->
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

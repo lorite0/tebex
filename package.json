@@ -1,0 +1,19 @@
+{
+  "name": "minecraft-webgl",
+  "version": "1.0.0",
+  "description": "Advanced Minecraft-style WebGL game using Three.js",
+  "main": "index.html",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "three": "^0.160.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.160.0",
+    "typescript": "^5.3.3",
+    "vite": "^5.0.11"
+  }
+}
